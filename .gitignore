@@ -7,6 +7,7 @@ dist/
 .vscode/
 data/
 *.log
+logs/
 # Secrets : ne jamais les envoyer sur GitHub
 .env
 .env.*
