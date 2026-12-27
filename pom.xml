@@ -23,6 +23,7 @@
         <module>credit-service</module>
         <module>notification-service</module>
         <module>mcp-server</module>
+        <module>telegram-bot</module>
     </modules>
 
     <properties>
