@@ -9,7 +9,19 @@
 
 Format des messages : [contrats.md](contrats.md). Exemples réels : [evenements-kafka.txt](captures/evenements-kafka.txt).
 
-## Démarrer Kafka sous Windows
+## Démarrer Kafka avec Docker
+
+```powershell
+docker compose up -d kafka
+```
+
+Lire les événements :
+
+```powershell
+docker exec ebank-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic credit-events --from-beginning --property print.key=true
+```
+
+## Démarrer Kafka sous Windows, sans Docker
 
 Télécharger [Kafka 3.9](https://kafka.apache.org/downloads) (version binaire) et l'extraire, par exemple dans `C:\kafka`. Lancer ensuite les commandes depuis la racine du projet, avec Java 21.
 
@@ -32,7 +44,7 @@ Démarrer le broker sur `localhost:9092` et laisser ce terminal ouvert (il affic
 java -cp "$env:KAFKA_HOME\libs\*" kafka.Kafka kafka\server.properties
 ```
 
-## Lire les événements
+### Lire les événements
 
 Dans un autre terminal, une fois `credit-service` démarré :
 

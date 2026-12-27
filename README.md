@@ -373,23 +373,31 @@ Toutes les requêtes passent par `http://localhost:9999` avec un jeton Keycloak.
 
 ## Lancement
 
-Prérequis : Java 21, Node 22, Kafka 3.9, Keycloak 19 (avec Java 17 pour cette version de Keycloak).
+Prérequis : Java 21, Node 22 et Docker Desktop.
 
-**1. Kafka** : démarrer un broker sur `localhost:9092`, avec les commandes de [docs/KAFKA.md](docs/KAFKA.md).
-
-**2. Keycloak** : copier `keycloak/ebank-realm.json` dans le dossier `data/import` de Keycloak, puis, depuis le dossier de Keycloak :
+**1. Kafka et Keycloak** : avec Docker Desktop, une seule commande depuis la racine du projet suffit :
 
 ```powershell
-bin\kc.bat start-dev --http-port=8180 --import-realm
+docker compose up -d
 ```
 
-**3. Compiler et tester** les services :
+Kafka écoute sur `localhost:9092` et Keycloak sur `localhost:8180`, avec le realm déjà importé. Au premier lancement, attendre que http://localhost:8180 réponde (environ 2 minutes) avant de démarrer les services. Pour tout arrêter : `docker compose down`.
+
+<details>
+<summary><strong>Sans Docker</strong></summary>
+
+- **Kafka 3.9** : suivre [docs/KAFKA.md](docs/KAFKA.md).
+- **Keycloak 19** (avec Java 17) : suivre [keycloak/README.md](keycloak/README.md).
+
+</details>
+
+**2. Compiler et tester** les services :
 
 ```powershell
 .\mvnw.cmd package
 ```
 
-**4. Démarrer les services**, chacun dans un terminal, dans cet ordre :
+**3. Démarrer les services**, chacun dans un terminal, dans cet ordre :
 
 ```powershell
 java -jar discovery-service\target\discovery-service-1.0.0.jar
@@ -401,13 +409,13 @@ java -jar gateway-service\target\gateway-service-1.0.0.jar
 java -jar mcp-server\target\mcp-server-1.0.0.jar
 ```
 
-**5. Bot Telegram** : créer un bot avec @BotFather, puis coller son token quand le script le demande (il ne s'affiche pas) :
+**4. Bot Telegram** : créer un bot avec @BotFather, puis coller son token quand le script le demande (il ne s'affiche pas) :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File telegram-bot\demarrer.ps1
 ```
 
-**6. Angular** :
+**5. Angular** :
 
 ```powershell
 cd frontend
@@ -472,4 +480,4 @@ Les scénarios ont aussi été exécutés de bout en bout avec Kafka, Keycloak e
 - Si Kafka est arrêté au moment d'un dépôt ou d'une décision, l'opération est enregistrée mais son événement est perdu (erreur journalisée).
 - Le serveur MCP fait confiance au bot : il n'écoute que sur `127.0.0.1`.
 - Les saisies en cours dans le bot sont gardées en mémoire : un redémarrage les efface, sans créer de demande.
-- Pistes d'amélioration : modèle Transactional Outbox, PostgreSQL, images Docker et notifications en temps réel.
+- Pistes d'amélioration : modèle Transactional Outbox, PostgreSQL, images Docker des services et notifications en temps réel.
