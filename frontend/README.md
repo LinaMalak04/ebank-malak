@@ -10,6 +10,10 @@ Application **Angular 20** (port 4200) avec un espace client et un espace consei
 |---|---|
 | ![Espace client](../docs/captures/13-notification-refus.png) | ![Tableau de bord](../docs/captures/12-tableau-de-bord-refus.png) |
 
+Le conseiller peut exporter les demandes affichées en CSV, avec le bouton « Exporter en CSV ».
+
+![Export CSV](../docs/captures/21-export-csv.png)
+
 ## Fichiers principaux
 
 | Fichier | Rôle |

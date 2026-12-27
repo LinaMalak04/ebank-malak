@@ -49,7 +49,7 @@ Un client dépose une demande de crédit depuis l'application web ou depuis un c
 - **Événements Kafka** pour chaque dépôt et chaque décision.
 - **Notifications sans doublon**, même après l'arrêt du service.
 - **Droits vérifiés côté serveur** avec Keycloak et OAuth 2.0.
-- **Extension choisie :** suivi des demandes depuis Telegram avec `/demandes`.
+- **Extension choisie :** suivi des demandes depuis Telegram avec `/demandes` et `/statut`.
 
 ## Architecture
 
@@ -175,6 +175,10 @@ Ces captures ont été prises avant l'ajout de la section « Comptes des clients
 
 <img src="docs/captures/08-filtre-periode.png" alt="4. Filtre par période" width="800" />
 
+**5. Export des demandes en CSV**
+
+<img src="docs/captures/21-export-csv.png" alt="5. Bouton Exporter en CSV" width="800" />
+
 </details>
 
 ### Chatbot Telegram
@@ -258,7 +262,7 @@ Il lit les décisions dans Kafka. L'identifiant de l'événement est la clé de 
 |---|---|---|
 | `associerCompte` | `/start CODE` | Relie la conversation au client |
 | `deposerDemandeCredit` | `/credit` puis `OUI` | Dépose la demande |
-| `suivreDemandes` | `/demandes` | Affiche les demandes et leur statut |
+| `suivreDemandes` | `/demandes`, `/statut` | Affiche toutes les demandes ou une seule, avec le statut |
 
 [Détails du serveur MCP](mcp-server/README.md) · [Détails du chatbot](telegram-bot/README.md)
 
@@ -375,6 +379,24 @@ Toutes les requêtes passent par `http://localhost:9999` avec un jeton Keycloak.
 
 Prérequis : Java 21, Node 22 et Docker Desktop.
 
+### Lancement rapide
+
+Placer le projet dans un dossier au chemin court, par exemple `C:\ebank`, et ouvrir Docker Desktop. Puis, depuis la racine du projet :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File demarrer.ps1
+```
+
+Ce script lance Kafka et Keycloak dans Docker, compile si nécessaire, puis démarre les services et Angular. Le premier lancement prend plusieurs minutes. Les journaux sont dans le dossier `logs`. Pour tout arrêter :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File arreter.ps1
+```
+
+Le bot se lance à part (étape 4 ci-dessous).
+
+### Lancement étape par étape
+
 **1. Kafka et Keycloak** : avec Docker Desktop, une seule commande depuis la racine du projet suffit :
 
 ```powershell
@@ -471,9 +493,9 @@ Données fictives, à ne pas utiliser hors démonstration. Le secret du client `
 | `notification-service` | 1 | Absence de doublon et confidentialité |
 | `customer-service` | 2 | Fiche du client connecté, accès du conseiller |
 | `ebank-service` | 3 | Comptes du client, opérations réservées au conseiller, panne |
-| `telegram-bot` | 5 | Confirmation, interruption, saisies invalides, conversations séparées, panne |
+| `telegram-bot` | 6 | Confirmation, interruption, saisies invalides, conversations séparées, suivi d'une demande, panne |
 
-Les scénarios ont aussi été exécutés de bout en bout avec Kafka, Keycloak et un navigateur réels. Seule l'API Telegram était simulée : la connexion aux serveurs de Telegram reste à valider avec un token.
+Les scénarios ont aussi été exécutés de bout en bout avec Kafka et Keycloak dans Docker et un navigateur réel : 31 vérifications réussies. Seule l'API Telegram était simulée : la connexion aux serveurs de Telegram reste à valider avec un token.
 
 ## Limites et perspectives
 
