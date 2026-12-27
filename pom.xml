@@ -22,6 +22,7 @@
         <module>ebank-service</module>
         <module>credit-service</module>
         <module>notification-service</module>
+        <module>mcp-server</module>
     </modules>
 
     <properties>
