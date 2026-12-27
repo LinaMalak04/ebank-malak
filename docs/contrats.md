@@ -60,3 +60,15 @@ Topic `credit-events`, clé = référence, valeur = texte JSON :
 ```
 
 `type` vaut `DEMANDE_CREEE` ou `DEMANDE_TRAITEE`. Lire la valeur avec un `StringDeserializer`, puis Jackson.
+
+## Clients et comptes (services E-Bank d'origine)
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/api/customers/moi` | CLIENT |
+| tous | `/api/customers`, `/api/customers/{id}` | CONSEILLER |
+| GET | `/api/accounts/mes-comptes` | CLIENT |
+| GET | `/api/accounts/{accountId}/operations` | CLIENT propriétaire, CONSEILLER |
+| tous | `/api/accounts`, `/api/accounts/{accountId}/debit`, `/credit`, `/api/accounts/transfer` | CONSEILLER |
+
+Ports : `customer-service` 8084, `ebank-service` 8085.

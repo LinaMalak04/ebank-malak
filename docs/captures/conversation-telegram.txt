@@ -1,0 +1,62 @@
+CLIENT | /start RH47CP3C
+BOT    | Compte associé à client1.
+       | 
+       | Commandes disponibles :
+       | /credit - déposer une demande de crédit
+       | /demandes - suivre mes demandes
+       | /annuler - abandonner la saisie en cours
+CLIENT | /credit
+BOT    | Quel montant souhaitez-vous emprunter ? (de 1000 à 1000000 DH)
+CLIENT | 20000
+BOT    | Sur combien de mois ? (de 6 à 300)
+CLIENT | 12
+BOT    | Récapitulatif de votre demande :
+       | - Montant : 20000 DH
+       | - Durée : 12 mois
+       | 
+       | Répondez OUI pour confirmer ou NON pour abandonner.
+CLIENT | /annuler
+BOT    | Saisie abandonnée. Aucune demande n'a été créée.
+CLIENT | OUI
+BOT    | Commandes disponibles :
+       | /credit - déposer une demande de crédit
+       | /demandes - suivre mes demandes
+       | /annuler - abandonner la saisie en cours
+CLIENT | /credit
+BOT    | Quel montant souhaitez-vous emprunter ? (de 1000 à 1000000 DH)
+CLIENT | 30000
+BOT    | Sur combien de mois ? (de 6 à 300)
+CLIENT | 36
+BOT    | Récapitulatif de votre demande :
+       | - Montant : 30000 DH
+       | - Durée : 36 mois
+       | 
+       | Répondez OUI pour confirmer ou NON pour abandonner.
+CLIENT | OUI
+BOT    | Demande enregistrée.
+       | Référence : CR-2026-321738A9
+       | Statut : En attente
+CLIENT | /demandes
+BOT    | Vos dernières demandes :
+       | 
+       | CR-2026-321738A9
+       | 30000.00 DH sur 36 mois
+       | Statut : Acceptée
+       | Motif : Dossier solide
+       | 
+       | CR-2026-C996F1D1
+       | 50000.00 DH sur 24 mois
+       | Statut : En attente
+CLIENT | /credit
+BOT    | Quel montant souhaitez-vous emprunter ? (de 1000 à 1000000 DH)
+CLIENT | 15000
+BOT    | Sur combien de mois ? (de 6 à 300)
+CLIENT | 12
+BOT    | Récapitulatif de votre demande :
+       | - Montant : 15000 DH
+       | - Durée : 12 mois
+       | 
+       | Répondez OUI pour confirmer ou NON pour abandonner.
+CLIENT | OUI
+BOT    | Le service de crédit est momentanément indisponible.
+       | Avant de recommencer, vérifiez avec /demandes que rien n'a été enregistré.
