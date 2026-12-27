@@ -14,6 +14,7 @@ import { Api, CANAUX, Compte, Demande, LIBELLES, messageErreur, Statistiques, St
         <label>au <input type="date" name="au" [(ngModel)]="au"></label>
         <button>Filtrer</button>
         <button type="button" class="secondaire" (click)="du = au = ''; charger()">Tout afficher</button>
+        <button type="button" class="secondaire" (click)="exporter()" [disabled]="!demandes().length">Exporter en CSV</button>
       </form>
     </div>
     @if (erreur()) { <p class="alerte erreur" role="alert">{{ erreur() }}</p> }
@@ -108,6 +109,23 @@ export class Conseiller {
       },
       error: this.echec,
     });
+  }
+
+  /** Exporte les demandes affichées. Le BOM et les points-virgules permettent l'ouverture directe dans Excel en français. */
+  exporter() {
+    const entetes = ['Référence', 'Client', 'Dépôt', 'Canal', 'Montant (DH)', 'Mois', 'Statut', 'Motif'];
+    const lignes = this.demandes().map((d) => [
+      d.reference, d.clientNom, new Date(d.dateDepot).toLocaleString('fr-FR'), this.canaux[d.canal],
+      String(d.montant).replace('.', ','), d.dureeMois, this.libelles[d.statut], d.motif ?? '',
+    ]);
+    // Une apostrophe empêche Excel d'exécuter un texte saisi comme une formule
+    const cellule = (v: string | number) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+    const csv = '\uFEFF' + [entetes, ...lignes].map((l) => l.map(cellule).join(';')).join('\r\n');
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    lien.download = 'demandes-credit.csv';
+    lien.click();
+    URL.revokeObjectURL(lien.href);
   }
 
   delai(secondes: number | null): string {
