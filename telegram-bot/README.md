@@ -7,6 +7,7 @@ Chatbot Telegram et client MCP. Il suit des étapes fixes, sans modèle de langa
 | `/start CODE` | Associe la conversation au compte E-Bank |
 | `/credit` | Démarre une demande |
 | `/demandes` | Affiche les demandes et leur statut (extension) |
+| `/statut REFERENCE` | Affiche une seule demande du client |
 | `/annuler` | Abandonne la saisie |
 
 Rien n'est déposé avant la réponse `OUI`. Le code d'association se génère dans l'espace client :
@@ -41,6 +42,6 @@ powershell -ExecutionPolicy Bypass -File telegram-bot\demarrer.ps1
 
 Le script demande le token sans l'afficher ni l'enregistrer. Le token ne doit jamais être écrit dans le code ni envoyé sur GitHub.
 
-Tests : `.\mvnw.cmd -pl telegram-bot test` (5 tests).
+Tests : `.\mvnw.cmd -pl telegram-bot test` (6 tests).
 
 [Retour au README principal](../README.md)

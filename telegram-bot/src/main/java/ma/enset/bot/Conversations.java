@@ -17,6 +17,7 @@ public class Conversations {
             Commandes disponibles :
             /credit - déposer une demande de crédit
             /demandes - suivre mes demandes
+            /statut REFERENCE - suivre une seule demande
             /annuler - abandonner la saisie en cours""";
 
     /** montant puis dureeMois restent null tant qu'ils n'ont pas été saisis. */
@@ -43,6 +44,7 @@ public class Conversations {
                     yield "Quel montant souhaitez-vous emprunter ? (de 1000 à 1000000 DH)";
                 }
                 case "/demandes" -> suivre(chatId);
+                case "/statut" -> suivreUne(chatId, mots.length > 1 ? mots[1] : null);
                 case "/annuler" -> enCours ? "Saisie abandonnée. Aucune demande n'a été créée." : "Aucune saisie en cours.";
                 default -> AIDE;
             };
@@ -107,15 +109,27 @@ public class Conversations {
         if (!r.succes()) return r.message();
         if (r.demandes().isEmpty()) return "Vous n'avez aucune demande.";
         StringBuilder s = new StringBuilder("Vos dernières demandes :");
-        r.demandes().stream().limit(10).forEach(d -> {
-            s.append("\n\n").append(d.reference()).append("\n").append(d.montant().toPlainString()).append(" DH sur ")
-                    .append(d.dureeMois()).append(" mois\nStatut : ").append(switch (d.statut()) {
-                        case "ACCEPTEE" -> "Acceptée";
-                        case "REFUSEE" -> "Refusée";
-                        default -> "En attente";
-                    });
-            if (d.motif() != null) s.append("\nMotif : ").append(d.motif());
-        });
+        r.demandes().stream().limit(10).forEach(d -> s.append("\n\n").append(decrire(d)));
         return s.toString();
+    }
+
+    /** La liste ne contient que les demandes du client associé : celles des autres restent introuvables. */
+    private String suivreUne(long chatId, String reference) {
+        if (reference == null) return "Indiquez la référence, par exemple : /statut CR-2026-1A2B3C4D";
+        var r = outils.suivre(chatId);
+        if (!r.succes()) return r.message();
+        return r.demandes().stream().filter(d -> d.reference().equalsIgnoreCase(reference)).findFirst()
+                .map(Conversations::decrire)
+                .orElse("Aucune de vos demandes ne porte cette référence. Consultez la liste avec /demandes.");
+    }
+
+    private static String decrire(OutilsCredit.Demande d) {
+        String statut = switch (d.statut()) {
+            case "ACCEPTEE" -> "Acceptée";
+            case "REFUSEE" -> "Refusée";
+            default -> "En attente";
+        };
+        return d.reference() + "\n" + d.montant().toPlainString() + " DH sur " + d.dureeMois() + " mois\nStatut : " + statut
+                + (d.motif() == null ? "" : "\nMotif : " + d.motif());
     }
 }

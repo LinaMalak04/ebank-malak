@@ -67,6 +67,13 @@ class ConversationsTest {
     }
 
     @Test
+    void statutDUneSeuleDemande() {
+        assertThat(dire("/statut cr-1")).contains("CR-1", "5000.00 DH", "Refusée", "non");
+        assertThat(dire("/statut CR-2")).contains("Aucune de vos demandes");
+        assertThat(dire("/statut")).contains("Indiquez la référence");
+    }
+
+    @Test
     void associationSuiviEtPanne() {
         assertThat(dire("/start BON")).contains("client1");
         assertThat(dire("/start FAUX")).contains("invalide");
