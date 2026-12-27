@@ -9,3 +9,6 @@ data/
 *.log
 # Secrets : ne jamais les envoyer sur GitHub
 .env
+.env.*
+!.env.example
+*-local.properties
