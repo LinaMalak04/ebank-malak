@@ -1,9 +1,10 @@
-CLIENT | /start RH47CP3C
+CLIENT | /start L4BDT7YE
 BOT    | Compte associé à client1.
        | 
        | Commandes disponibles :
        | /credit - déposer une demande de crédit
        | /demandes - suivre mes demandes
+       | /statut REFERENCE - suivre une seule demande
        | /annuler - abandonner la saisie en cours
 CLIENT | /credit
 BOT    | Quel montant souhaitez-vous emprunter ? (de 1000 à 1000000 DH)
@@ -21,6 +22,7 @@ CLIENT | OUI
 BOT    | Commandes disponibles :
        | /credit - déposer une demande de crédit
        | /demandes - suivre mes demandes
+       | /statut REFERENCE - suivre une seule demande
        | /annuler - abandonner la saisie en cours
 CLIENT | /credit
 BOT    | Quel montant souhaitez-vous emprunter ? (de 1000 à 1000000 DH)
@@ -34,17 +36,24 @@ BOT    | Récapitulatif de votre demande :
        | Répondez OUI pour confirmer ou NON pour abandonner.
 CLIENT | OUI
 BOT    | Demande enregistrée.
-       | Référence : CR-2026-321738A9
+       | Référence : CR-2026-DE661253
        | Statut : En attente
+CLIENT | /statut CR-2026-DE661253
+BOT    | CR-2026-DE661253
+       | 30000.00 DH sur 36 mois
+       | Statut : Acceptée
+       | Motif : Dossier solide
+CLIENT | /statut CR-2026-00000000
+BOT    | Aucune de vos demandes ne porte cette référence. Consultez la liste avec /demandes.
 CLIENT | /demandes
 BOT    | Vos dernières demandes :
        | 
-       | CR-2026-321738A9
+       | CR-2026-DE661253
        | 30000.00 DH sur 36 mois
        | Statut : Acceptée
        | Motif : Dossier solide
        | 
-       | CR-2026-C996F1D1
+       | CR-2026-64F14B8F
        | 50000.00 DH sur 24 mois
        | Statut : En attente
 CLIENT | /credit

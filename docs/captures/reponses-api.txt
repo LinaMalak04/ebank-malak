@@ -1,0 +1,7 @@
+[client2] GET /api/credits/CR-2026-F89AF898 -> 403
+[client2] GET /api/credits/stats -> 403
+[client2] PUT /api/credits/CR-2026-F89AF898/decision -> 403
+[client2] GET /api/accounts -> 403
+[sans jeton] GET /api/credits/stats -> 401
+[conseiller1] GET /api/credits/stats -> 200 {"enAttente":1,"acceptees":1,"refusees":1,"delaiMoyenSecondes":2}
+[conseiller1] PUT /api/credits/CR-2026-F89AF898/decision -> 409 {"type":"about:blank","title":"Conflict","status":409,"detail":"La demande CR-2026-F89AF898 a déjà été traitée","instance":"/api/credits/CR-2026-F89AF898/decision"}

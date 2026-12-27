@@ -25,8 +25,9 @@ ENSET Mohammedia · Université Hassan II de Casablanca · Filière BDCC3
 
 - [Présentation](#présentation)
 - [Architecture](#architecture)
-- [Aperçu de l'application](#aperçu-de-lapplication)
+- [Visite de l'application](#visite-de-lapplication)
 - [Technologies](#technologies)
+- [Organisation du projet](#organisation-du-projet)
 - [Les services](#les-services)
 - [Sécurité](#sécurité)
 - [Événements Kafka](#événements-kafka)
@@ -38,24 +39,42 @@ ENSET Mohammedia · Université Hassan II de Casablanca · Filière BDCC3
 
 ## Présentation
 
-Un client dépose une demande de crédit depuis l'application web ou depuis un chatbot Telegram. Un conseiller l'accepte ou la refuse avec un motif, puis le client reçoit une notification.
+E-Bank est une application bancaire en microservices. Ce projet lui ajoute un parcours complet de **demande de crédit**, du dépôt par le client jusqu'à la notification de la décision.
+
+Le client choisit son canal : l'application web Angular ou un chatbot Telegram. Dans les deux cas, la demande arrive dans le même microservice, avec les mêmes contrôles. Un conseiller la consulte, l'accepte ou la refuse avec un motif. Le client est ensuite informé par une notification.
+
+### Les utilisateurs
+
+| Utilisateur | Ce qu'il peut faire |
+|---|---|
+| **Client** | Voir ses comptes, demander un crédit, suivre ses demandes, lire ses notifications, associer son compte Telegram |
+| **Conseiller** | Voir toutes les demandes et tous les comptes, accepter ou refuser avec un motif, suivre les indicateurs, exporter les demandes |
+| **Chatbot** | Déposer et suivre une demande au nom du client qui a associé son compte Telegram |
 
 ### Points forts
 
-- **Services E-Bank d'origine intégrés :** clients et comptes, avec les mêmes règles de sécurité.
 - **Un seul microservice de crédit** pour les deux canaux : mêmes règles, mêmes statistiques.
-- **Dépôt depuis Telegram via MCP**, après une confirmation explicite.
-- **Compte Telegram associé** avec un code temporaire, sans mot de passe dans le chat.
+- **Dépôt depuis Telegram via MCP**, seulement après une confirmation explicite.
+- **Compte Telegram associé** avec un code temporaire, sans mot de passe dans la conversation.
 - **Événements Kafka** pour chaque dépôt et chaque décision.
 - **Notifications sans doublon**, même après l'arrêt du service.
 - **Droits vérifiés côté serveur** avec Keycloak et OAuth 2.0.
+- **Services E-Bank d'origine intégrés :** clients et comptes, avec les mêmes règles de sécurité.
 - **Extension choisie :** suivi des demandes depuis Telegram avec `/demandes` et `/statut`.
+- **Lancement en une commande** avec Docker et un script.
 
 ## Architecture
 
 <div align="center">
   <img src="docs/architecture.png" alt="Architecture de l'application" width="900" />
 </div>
+
+L'utilisateur passe par Angular ou par Telegram. Toutes les requêtes métier entrent par la **Gateway**, qui vérifie le jeton Keycloak puis trouve le bon service dans **Eureka**. Chaque microservice métier possède sa propre base de données.
+
+Les services communiquent de deux façons :
+
+- **En direct (HTTP)** quand une réponse est attendue tout de suite, par exemple pour déposer une demande.
+- **Par événements (Kafka)** quand le traitement peut attendre, par exemple pour créer une notification. Une panne du service de notifications ne bloque donc pas le conseiller.
 
 | Composant | Port | Rôle |
 |---|---:|---|
@@ -81,109 +100,186 @@ Un client dépose une demande de crédit depuis l'application web ou depuis un c
 6. L'événement `DEMANDE_TRAITEE` est publié, puis `notification-service` crée la notification du client.
 
 <details>
-<summary><strong>Voir les diagrammes UML</strong></summary>
+<summary><strong>Voir les sept diagrammes UML</strong></summary>
 
 #### Cas d'utilisation
+
+Les actions possibles pour le client et pour le conseiller. Toutes demandent une authentification.
 
 <img src="docs/diagrammes/cas-utilisation.svg" alt="Cas d'utilisation" width="800" />
 
 #### Classes
 
+Les entités du service crédit, l'événement envoyé dans Kafka et la notification. Les deux services ne partagent aucune table.
+
 <img src="docs/diagrammes/classes.svg" alt="Classes" width="800" />
 
 #### États d'une demande
+
+Une demande est en attente, puis acceptée ou refusée. Ces deux derniers états sont définitifs.
 
 <img src="docs/diagrammes/etats.svg" alt="États d'une demande" width="800" />
 
 #### Séquence : dépôt depuis Angular
 
+L'identité du client vient du jeton, jamais du formulaire.
+
 <img src="docs/diagrammes/sequence-depot-angular.svg" alt="Séquence : dépôt depuis Angular" width="800" />
 
 #### Séquence : association du compte Telegram
+
+Le client génère un code dans Angular, puis l'envoie au bot. Il n'écrit jamais son mot de passe dans Telegram.
 
 <img src="docs/diagrammes/sequence-association-telegram.svg" alt="Séquence : association du compte Telegram" width="800" />
 
 #### Séquence : dépôt depuis Telegram via MCP
 
+Le bot appelle le serveur MCP uniquement après la réponse `OUI`.
+
 <img src="docs/diagrammes/sequence-depot-telegram-mcp.svg" alt="Séquence : dépôt depuis Telegram via MCP" width="800" />
 
 #### Séquence : décision et notification
+
+Kafka conserve la décision, même si le service de notifications est arrêté.
 
 <img src="docs/diagrammes/sequence-decision-notification.svg" alt="Séquence : décision et notification" width="800" />
 
 </details>
 
-## Aperçu de l'application
+## Visite de l'application
+
+Toutes les captures viennent de l'application lancée avec Docker. Les noms et les montants sont fictifs.
 
 ### Espace client
 
+#### 1. Connexion
+
+L'utilisateur est redirigé vers la page de Keycloak. L'application ne reçoit et ne garde jamais son mot de passe.
+
 <div align="center">
-  <img src="docs/captures/19-espace-client-comptes.png" alt="Espace client avec les demandes et les notifications" width="850" />
+  <img src="docs/captures/01-connexion-keycloak.png" alt="Page de connexion Keycloak" width="850" />
 </div>
 
-<details>
-<summary><strong>Voir le parcours complet du client</strong></summary>
+#### 2. Accueil du client
 
-Ces captures ont été prises avant l'ajout de la section « Mes comptes ».
+Une seule page regroupe ses comptes, le formulaire de crédit, l'association Telegram, ses demandes et ses notifications.
 
-**1. Connexion avec Keycloak**
+<div align="center">
+  <img src="docs/captures/13-notification-refus.png" alt="Espace client complet" width="850" />
+</div>
 
-<img src="docs/captures/01-connexion-keycloak.png" alt="1. Connexion avec Keycloak" width="800" />
+#### 3. Demande de crédit
 
-**2. Saisie de la demande**
+Le client saisit le montant et la durée. Le bouton « Continuer » reste inactif si une valeur est hors limites. Le serveur refait ensuite les mêmes contrôles.
 
-<img src="docs/captures/11-formulaire.png" alt="2. Saisie de la demande" width="800" />
+<div align="center">
+  <img src="docs/captures/11-formulaire.png" alt="Formulaire de demande de crédit" width="850" />
+</div>
 
-**3. Récapitulatif avant confirmation**
+#### 4. Récapitulatif
 
-<img src="docs/captures/02-confirmation-angular.png" alt="3. Récapitulatif avant confirmation" width="800" />
+Rien n'est envoyé avant le clic sur « Confirmer le dépôt ». Le client peut encore modifier sa demande.
 
-**4. Référence de la demande et code Telegram**
+<div align="center">
+  <img src="docs/captures/02-confirmation-angular.png" alt="Récapitulatif avant confirmation" width="850" />
+</div>
 
-<img src="docs/captures/03-depot-angular-et-code-telegram.png" alt="4. Référence de la demande et code Telegram" width="800" />
+#### 5. Référence et code Telegram
 
-**5. Demandes des deux canaux**
+La demande est enregistrée et sa référence s'affiche. Sur cette capture, le client a aussi demandé un code pour associer Telegram. Ce code est valable 10 minutes et ne sert qu'une fois.
 
-<img src="docs/captures/04-espace-client-deux-canaux.png" alt="5. Demandes des deux canaux" width="800" />
+<div align="center">
+  <img src="docs/captures/03-depot-angular-et-code-telegram.png" alt="Référence de la demande et code Telegram" width="850" />
+</div>
 
-</details>
+#### 6. Demandes des deux canaux
+
+La demande déposée dans Telegram apparaît dans le même tableau que celle d'Angular. La colonne « Canal » indique son origine.
+
+<div align="center">
+  <img src="docs/captures/04-espace-client-deux-canaux.png" alt="Demandes des deux canaux" width="850" />
+</div>
+
+#### 7. Décision et notification
+
+Après la décision du conseiller, le client voit le nouveau statut, le motif et une notification.
+
+<div align="center">
+  <img src="docs/captures/09-statut-et-notification.png" alt="Statut à jour et notification" width="850" />
+</div>
 
 ### Espace conseiller
 
+#### 1. Demandes à traiter
+
+Le conseiller voit les demandes de tous les clients, les indicateurs et les comptes.
+
 <div align="center">
-  <img src="docs/captures/20-tableau-de-bord-comptes.png" alt="Tableau de bord du conseiller" width="850" />
+  <img src="docs/captures/05-tableau-de-bord-avant.png" alt="Tableau de bord avant décision" width="850" />
 </div>
 
-<details>
-<summary><strong>Voir le travail du conseiller</strong></summary>
+#### 2. Décision avec un motif
 
-Ces captures ont été prises avant l'ajout de la section « Comptes des clients ».
+Les boutons « Accepter » et « Refuser » restent inactifs tant que le motif est vide. Une décision ne peut plus être modifiée.
 
-**1. Demandes à traiter**
+<div align="center">
+  <img src="docs/captures/06-decision-conseiller.png" alt="Décision avec un motif" width="850" />
+</div>
 
-<img src="docs/captures/05-tableau-de-bord-avant.png" alt="1. Demandes à traiter" width="800" />
+#### 3. Indicateurs après une acceptation
 
-**2. Décision avec un motif**
+Les compteurs et le délai moyen de décision sont mis à jour aussitôt. Le délai est très court ici, car les captures viennent d'un essai automatique.
 
-<img src="docs/captures/06-decision-conseiller.png" alt="2. Décision avec un motif" width="800" />
+<div align="center">
+  <img src="docs/captures/07-tableau-de-bord-apres.png" alt="Tableau de bord après une acceptation" width="850" />
+</div>
 
-**3. Compteurs mis à jour**
+#### 4. Indicateurs après un refus
 
-<img src="docs/captures/07-tableau-de-bord-apres.png" alt="3. Compteurs mis à jour" width="800" />
+Le motif du refus reste visible dans la liste.
 
-**4. Filtre par période**
+<div align="center">
+  <img src="docs/captures/12-tableau-de-bord-refus.png" alt="Tableau de bord après un refus" width="850" />
+</div>
 
-<img src="docs/captures/08-filtre-periode.png" alt="4. Filtre par période" width="800" />
+#### 5. Filtre par période
 
-**5. Export des demandes en CSV**
+Les dates filtrent à la fois la liste et les indicateurs. Ici, aucune demande ne correspond.
 
-<img src="docs/captures/21-export-csv.png" alt="5. Bouton Exporter en CSV" width="800" />
+<div align="center">
+  <img src="docs/captures/08-filtre-periode.png" alt="Filtre par période" width="850" />
+</div>
 
-</details>
+#### 6. Export en CSV
+
+Le bouton « Exporter en CSV » télécharge les demandes affichées dans un fichier lisible par Excel.
+
+<div align="center">
+  <img src="docs/captures/21-export-csv.png" alt="Bouton Exporter en CSV" width="850" />
+</div>
 
 ### Chatbot Telegram
 
-Conversation enregistrée pendant les essais avec un **serveur Telegram simulé** ([fichier complet](docs/captures/conversation-telegram.txt)) :
+Le bot suit des étapes fixes et n'utilise pas de modèle de langage. Les conversations suivantes ont été enregistrées avec un **serveur Telegram simulé** ([fichier complet](docs/captures/conversation-telegram.txt)).
+
+#### 1. Association du compte
+
+Le client envoie le code affiché dans Angular.
+
+```text
+CLIENT | /start L4BDT7YE
+BOT    | Compte associé à client1.
+       | 
+       | Commandes disponibles :
+       | /credit - déposer une demande de crédit
+       | /demandes - suivre mes demandes
+       | /statut REFERENCE - suivre une seule demande
+       | /annuler - abandonner la saisie en cours
+```
+
+#### 2. Demande de crédit
+
+Le bot demande le montant et la durée, puis attend `OUI`. Avant cette réponse, rien n'est enregistré.
 
 ```text
 CLIENT | /credit
@@ -198,42 +294,77 @@ BOT    | Récapitulatif de votre demande :
        | Répondez OUI pour confirmer ou NON pour abandonner.
 CLIENT | OUI
 BOT    | Demande enregistrée.
-       | Référence : CR-2026-321738A9
+       | Référence : CR-2026-DE661253
        | Statut : En attente
 ```
 
-<details>
-<summary><strong>Voir le suivi des demandes (extension)</strong></summary>
+#### 3. Suivi d'une demande (extension)
+
+`/statut` affiche une seule demande. `/demandes` affiche toute la liste.
 
 ```text
+CLIENT | /statut CR-2026-DE661253
+BOT    | CR-2026-DE661253
+       | 30000.00 DH sur 36 mois
+       | Statut : Acceptée
+       | Motif : Dossier solide
+CLIENT | /statut CR-2026-00000000
+BOT    | Aucune de vos demandes ne porte cette référence. Consultez la liste avec /demandes.
 CLIENT | /demandes
 BOT    | Vos dernières demandes :
        | 
-       | CR-2026-321738A9
+       | CR-2026-DE661253
        | 30000.00 DH sur 36 mois
        | Statut : Acceptée
        | Motif : Dossier solide
        | 
-       | CR-2026-C996F1D1
+       | CR-2026-64F14B8F
        | 50000.00 DH sur 24 mois
        | Statut : En attente
 ```
 
-</details>
+### En cas de panne
+
+Si le service crédit est arrêté, l'application affiche un message clair au lieu d'une erreur technique. Le bot prévient aussi le client. Les données sont conservées et reviennent au redémarrage.
+
+<div align="center">
+  <img src="docs/captures/10-service-indisponible.png" alt="Message affiché pendant une panne" width="850" />
+</div>
 
 ## Technologies
 
-| Domaine | Technologies |
-|---|---|
-| Services | Java 21, Spring Boot 3.5, Spring Data JPA |
-| Routage et annuaire | Spring Cloud Gateway, Eureka |
-| Appels entre services | OpenFeign, Resilience4J |
-| Interface | Angular 20, keycloak-js |
-| Sécurité | Keycloak 19, OpenID Connect, OAuth 2.0, Spring Security |
-| Messagerie | Apache Kafka 3.9 |
-| Chatbot | Spring AI (serveur et client MCP), Telegram Bot API |
-| Données | H2, une base par microservice métier |
-| Compilation | Maven Wrapper, npm |
+| Domaine | Technologies | Utilité dans le projet |
+|---|---|---|
+| Services | Java 21, Spring Boot 3.5, Spring Data JPA | Créer les microservices et leurs API |
+| Routage et annuaire | Spring Cloud Gateway, Eureka | Une seule entrée, et des services retrouvés par leur nom |
+| Appels entre services | OpenFeign, Resilience4J | Lire la fiche d'un client et supporter une panne |
+| Interface | Angular 20, keycloak-js | Espace client et espace conseiller |
+| Sécurité | Keycloak 19, OpenID Connect, OAuth 2.0, Spring Security | Connexion, rôles et vérification des jetons |
+| Messagerie | Apache Kafka 3.9 | Transmettre les dépôts et les décisions |
+| Chatbot | Spring AI (serveur et client MCP), Telegram Bot API | Relier Telegram au service crédit |
+| Données | H2, une base par microservice métier | Lancer le projet sans installer de base |
+| Lancement | Docker Compose, Maven Wrapper, npm | Même environnement sur chaque machine |
+
+## Organisation du projet
+
+```text
+ebank-credit/
+├── credit-service/          demandes, décisions, statistiques, événements
+├── notification-service/    lecture des décisions et notifications
+├── customer-service/        clients de la banque
+├── ebank-service/           comptes et opérations
+├── gateway-service/         point d'entrée et contrôle du jeton
+├── discovery-service/       annuaire Eureka
+├── mcp-server/              outils MCP du chatbot
+├── telegram-bot/            dialogue avec le client
+├── frontend/                application Angular
+├── keycloak/                realm, rôles et comptes de démonstration
+├── kafka/                   configuration de Kafka sans Docker
+├── docs/                    guides, contrats, diagrammes et captures
+├── docker-compose.yml       Kafka et Keycloak
+├── demarrer.ps1             lance tout le projet
+└── arreter.ps1              arrête tout le projet
+```
 
 ## Les services
 
@@ -241,7 +372,7 @@ Chaque dossier possède son propre README avec ses détails.
 
 ### 1. Microservice de crédit
 
-Il reçoit les demandes des deux canaux et applique les mêmes règles.
+C'est le cœur du projet. Il reçoit les demandes d'Angular et de Telegram, les contrôle, les enregistre et gère la décision du conseiller. Il crée aussi les codes d'association Telegram.
 
 - Montant de 1 000 à 1 000 000 DH, durée de 6 à 300 mois.
 - Référence unique pour chaque demande.
@@ -252,11 +383,15 @@ Il reçoit les demandes des deux canaux et applique les mêmes règles.
 
 ### 2. Microservice de notifications
 
-Il lit les décisions dans Kafka. L'identifiant de l'événement est la clé de la notification : un événement reçu deux fois ne crée donc pas de doublon.
+Il informe le client quand sa demande est traitée. Il ne dépend pas directement du service crédit : il lit les décisions dans Kafka et enregistre les notifications dans sa propre base. S'il est arrêté, il traite les décisions manquées à son redémarrage.
+
+ L'identifiant de l'événement est la clé de la notification : un événement reçu deux fois ne crée donc pas de doublon.
 
 [Détails du service](notification-service/README.md)
 
 ### 3. Serveur MCP et chatbot
+
+**MCP** (Model Context Protocol) est un protocole qui expose des outils à un chatbot. Le bot gère la conversation et le serveur MCP exécute l'action demandée, en passant par la Gateway avec son propre jeton.
 
 | Outil MCP | Commande du bot | Effet |
 |---|---|---|
@@ -268,6 +403,8 @@ Il lit les décisions dans Kafka. L'identifiant de l'événement est la clé de 
 
 ### 4. Clients et comptes (E-Bank d'origine)
 
+Ces deux services viennent de l'application E-Bank de départ. `customer-service` gère les clients. `ebank-service` gère les comptes, les débits, les crédits et les virements.
+
 `ebank-service` demande la fiche du client à `customer-service` avec OpenFeign, en transmettant le jeton de l'utilisateur. Un circuit breaker évite de bloquer l'application si `customer-service` est arrêté.
 
 - Le client voit seulement ses comptes.
@@ -278,18 +415,17 @@ Il lit les décisions dans Kafka. L'identifiant de l'événement est la clé de 
 
 ### 5. Gateway et annuaire
 
-La Gateway trouve l'adresse des services dans Eureka.
+La **Gateway** est la seule adresse connue d'Angular et du serveur MCP. Elle refuse les requêtes sans jeton valide et n'accepte que l'application Angular (CORS).
 
-<details>
-<summary><strong>Voir l'annuaire Eureka</strong></summary>
+**Eureka** est l'annuaire : chaque service s'y inscrit au démarrage, et la Gateway y trouve son adresse.
 
-**Services enregistrés**
-
-<img src="docs/captures/15-eureka.png" alt="Services enregistrés" width="800" />
-
-</details>
+<div align="center">
+  <img src="docs/captures/15-eureka.png" alt="Services enregistrés dans Eureka" width="850" />
+</div>
 
 ## Sécurité
+
+Masquer un bouton dans l'interface ne suffit pas à protéger une API. Les droits sont donc vérifiés par chaque microservice, à partir du jeton signé par Keycloak.
 
 - **Connexion :** Keycloak, avec le flux Authorization Code et PKCE.
 - **Contrôle :** chaque microservice vérifie le jeton et le rôle.
@@ -306,34 +442,61 @@ La Gateway trouve l'adresse des services dans Eureka.
 | Consulter ses notifications | ✅ | ❌ | ❌ |
 | Associer, déposer et suivre via MCP | ❌ | ❌ | ✅ |
 
-<details>
-<summary><strong>Voir les captures de sécurité</strong></summary>
+### Un client ne voit que ses données
 
-**Un autre client ne voit aucune de ces demandes**
+`client2` est connecté juste après les demandes de `client1`. Il voit ses propres comptes et aucune de ces demandes.
 
-<img src="docs/captures/14-espace-client2.png" alt="Un autre client ne voit aucune de ces demandes" width="800" />
+<div align="center">
+  <img src="docs/captures/14-espace-client2.png" alt="Espace du second client" width="850" />
+</div>
 
-**Rôles dans Keycloak**
+### Configuration de Keycloak
 
-<img src="docs/captures/16-keycloak-roles.png" alt="Rôles dans Keycloak" width="800" />
+Trois rôles sont propres au projet : `CLIENT`, `CONSEILLER` et `BOT`.
 
-**Applications dans Keycloak**
+<div align="center">
+  <img src="docs/captures/16-keycloak-roles.png" alt="Rôles dans Keycloak" width="850" />
+</div>
 
-<img src="docs/captures/17-keycloak-clients.png" alt="Applications dans Keycloak" width="800" />
+Deux applications ont été ajoutées : `ebank-angular`, publique avec PKCE, et `ebank-mcp`, confidentielle.
 
-**Comptes de démonstration**
+<div align="center">
+  <img src="docs/captures/17-keycloak-clients.png" alt="Applications dans Keycloak" width="850" />
+</div>
 
-<img src="docs/captures/18-keycloak-utilisateurs.png" alt="Comptes de démonstration" width="800" />
+Trois comptes fictifs servent à la démonstration.
 
-</details>
+<div align="center">
+  <img src="docs/captures/18-keycloak-utilisateurs.png" alt="Comptes de démonstration" width="850" />
+</div>
 
 ## Événements Kafka
+
+Le service crédit annonce chaque dépôt (`DEMANDE_CREEE`) et chaque décision (`DEMANDE_TRAITEE`). Le service de notifications garde seulement les décisions.
 
 - Topic `credit-events`, 3 partitions, créé par `credit-service` à son démarrage : démarrer Kafka avant lui.
 - Clé du message : référence de la demande, ce qui garde ses événements dans l'ordre.
 - Publication après l'enregistrement en base (`AFTER_COMMIT`), avec `acks=all`.
 - Groupe de consommation : `notification-service`, `auto-offset-reset=earliest`.
 - Adresse du broker modifiable avec la variable `KAFKA_SERVERS`.
+
+Exemple réel, lu dans Kafka après une acceptation (clé : `CR-2026-DE661253`) :
+
+```json
+{
+  "eventId": "f9d6c8dc-fb9b-4b07-b179-0c5482a0cdb9",
+  "type": "DEMANDE_TRAITEE",
+  "reference": "CR-2026-DE661253",
+  "clientId": "24e9d63c-23d8-442d-ba96-d9e54ec46667",
+  "montant": 30000.0,
+  "dureeMois": 36,
+  "canal": "TELEGRAM",
+  "statut": "ACCEPTEE",
+  "motif": "Dossier solide",
+  "dateDepot": "2026-12-27T14:17:02.369Z",
+  "dateDecision": "2026-12-27T14:17:06.413Z"
+}
+```
 
 Démarrage de Kafka : [docs/KAFKA.md](docs/KAFKA.md). Format des messages et liste des API : [docs/contrats.md](docs/contrats.md).
 
@@ -365,12 +528,13 @@ Toutes les requêtes passent par `http://localhost:9999` avec un jeton Keycloak.
 <summary><strong>Voir les réponses de l'API selon l'utilisateur</strong></summary>
 
 ```text
-[client2] GET /api/credits/CR-2026-C313746B -> 403
+[client2] GET /api/credits/CR-2026-F89AF898 -> 403
 [client2] GET /api/credits/stats -> 403
-[client2] PUT /api/credits/CR-2026-C313746B/decision -> 403
+[client2] PUT /api/credits/CR-2026-F89AF898/decision -> 403
+[client2] GET /api/accounts -> 403
 [sans jeton] GET /api/credits/stats -> 401
-[conseiller1] GET /api/credits/stats -> 200 {"enAttente":1,"acceptees":1,"refusees":1,"delaiMoyenSecondes":2.0}
-[conseiller1] PUT /api/credits/CR-2026-C313746B/decision -> 409 {"type":"about:blank","title":"Conflict","status":409,"detail":"La demande CR-2026-C313746B a déjà été traitée","instance":"/api/credits/CR-2026-C313746B/decision"}
+[conseiller1] GET /api/credits/stats -> 200 {"enAttente":1,"acceptees":1,"refusees":1,"delaiMoyenSecondes":2}
+[conseiller1] PUT /api/credits/CR-2026-F89AF898/decision -> 409 {"type":"about:blank","title":"Conflict","status":409,"detail":"La demande CR-2026-F89AF898 a déjà été traitée","instance":"/api/credits/CR-2026-F89AF898/decision"}
 ```
 
 </details>
@@ -472,14 +636,7 @@ Données fictives, à ne pas utiliser hors démonstration. Le secret du client `
 | 9 | `/demandes` dans Telegram (extension) | Statuts à jour |
 | 10 | Arrêter `credit-service`, puis déposer depuis Telegram | Message d'indisponibilité |
 
-<details>
-<summary><strong>Voir le message affiché pendant une panne</strong></summary>
-
-**Service crédit arrêté**
-
-<img src="docs/captures/10-service-indisponible.png" alt="Service crédit arrêté" width="800" />
-
-</details>
+Le message du scénario 10 est visible dans [En cas de panne](#en-cas-de-panne).
 
 ## Tests
 
@@ -495,7 +652,7 @@ Données fictives, à ne pas utiliser hors démonstration. Le secret du client `
 | `ebank-service` | 3 | Comptes du client, opérations réservées au conseiller, panne |
 | `telegram-bot` | 6 | Confirmation, interruption, saisies invalides, conversations séparées, suivi d'une demande, panne |
 
-Les scénarios ont aussi été exécutés de bout en bout avec Kafka et Keycloak dans Docker et un navigateur réel : 31 vérifications réussies. Seule l'API Telegram était simulée : la connexion aux serveurs de Telegram reste à valider avec un token.
+Les scénarios ont aussi été exécutés de bout en bout avec Kafka et Keycloak dans Docker et un navigateur réel : 33 vérifications réussies. Seule l'API Telegram était simulée : la connexion aux serveurs de Telegram reste à valider avec un token.
 
 ## Limites et perspectives
 
